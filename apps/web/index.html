@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Volleyball Schedule</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.28.0"
+  }
+}
+</script>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+  }
+  
+  @media print {
+    .printable-logo {
+      width: 2rem !important;
+      height: 2rem !important;
+      display: inline-block !important;
+      vertical-align: middle;
+    }
+
+    .printable-license-card {
+      width: 3.375in !important;
+      height: 2.125in !important;
+      page-break-inside: avoid !important;
+      box-shadow: none !important;
+    }
+  }
+
+  /* Custom styles for improved dropdown visibility */
+  select.app-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23a3e635' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    color: white;
+  }
+  select.app-select:disabled {
+    opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  }
+  select.app-select option {
+    background-color: #3d2c8d;
+    color: white;
+  }
+  html[dir="rtl"] select.app-select {
+    background-position: left 0.5rem center;
+    padding-left: 2.5rem;
+    padding-right: 0.75rem; /* Corresponds to tailwind 'pr-3' */
+  }
+  html[dir="rtl"] select.app-select:disabled {
+    background-position: left 0.5rem center;
+  }
+  
+  /* RTL Table Support */
+  html[dir="rtl"] .rtl-table-align {
+    direction: rtl;
+  }
+  html[dir="rtl"] .rtl-table-align > thead > tr > th,
+  html[dir="rtl"] .rtl-table-align > tbody > tr > td {
+      text-align: right;
+  }
+  html[dir="rtl"] .rtl-table-align .text-right {
+      text-align: left;
+  }
+  html[dir="rtl"] .rtl-table-align .text-left {
+      text-align: right;
+  }
+  html[dir="rtl"] .rtl-table-align .text-center {
+      text-align: center;
+  }
+
+  /* RTL Flexbox Support */
+  html[dir="rtl"] .rtl-flex-flip {
+    flex-direction: row-reverse;
+  }
+  
+  /* RTL Print Header Specifics */
+  html[dir="rtl"] .print-header-container {
+    flex-direction: row-reverse;
+  }
+  html[dir="rtl"] .print-header-container .items-end {
+    align-items: flex-start;
+  }
+
+
+
+  /* Matchday Generator Print */
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: white;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* Hide everything, then show only the fixture canvas */
+    body * { visibility: hidden; }
+    #fixture-canvas, #fixture-canvas * { visibility: visible; }
+
+    #fixture-canvas {
+      position: fixed !important;
+      left: 0 !important;
+      top: 0 !important;
+      width: 210mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      box-shadow: none !important;
+      background: none !important;
+      display: block !important;
+      z-index: 9999 !important;
+    }
+
+    .fixture-page {
+      width: 210mm !important;
+      height: 297mm !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      overflow: hidden !important;
+      position: relative !important;
+    }
+
+    .fixture-page:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+  }
+</style>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-black">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,338 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgType {
+  FEDERATION
+  REGION
+  COMMITTEE
+  CLUB
+}
+
+enum Role {
+  SUPER_ADMIN
+  FEDERATION_ADMIN
+  REGION_ADMIN
+  COMMITTEE_ADMIN
+  REFEREE
+  CLUB_MANAGER
+  VIEWER
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum MatchStatus {
+  SCHEDULED
+  FINISHED
+  POSTPONED
+  CANCELLED
+}
+
+enum DocumentType {
+  MATCH_SHEET
+  REFEREE_REPORT
+  OTHER
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  name         String?
+  phone        String?
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  memberships  Membership[]
+  refreshTokens RefreshToken[]
+  auditLogs    AuditLog[]   @relation("AuditActor")
+}
+
+model Organization {
+  id        String       @id @default(cuid())
+  type      OrgType
+  name      String
+  country   String?
+  region    String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  memberships Membership[]
+  seasons     Season[]
+  clubs       Club[]
+  venues      Venue[]
+  referees    Referee[]
+  documents   Document[]
+  auditLogs   AuditLog[]
+}
+
+model Membership {
+  id        String           @id @default(cuid())
+  userId    String
+  orgId     String
+  role      Role
+  status    MembershipStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId, role])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model Season {
+  id        String    @id @default(cuid())
+  orgId     String
+  name      String
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  competitions Competition[]
+
+  @@index([orgId])
+}
+
+model RuleSet {
+  id        String   @id @default(cuid())
+  name      String
+  jsonRules Json
+  createdAt DateTime @default(now())
+}
+
+model Competition {
+  id        String   @id @default(cuid())
+  seasonId  String
+  name      String
+  level     String
+  isPublic  Boolean  @default(true)
+  rulesetId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  season  Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  ruleset RuleSet? @relation(fields: [rulesetId], references: [id])
+
+  groups Group[]
+  matches Match[]
+
+  @@index([seasonId])
+}
+
+model Group {
+  id            String   @id @default(cuid())
+  competitionId String
+  name          String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  teams       Team[]
+  matches     Match[]
+  standings   Standing[]
+
+  @@index([competitionId])
+}
+
+model Club {
+  id        String   @id @default(cuid())
+  orgId     String
+  name      String
+  logoUrl   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  teams Team[]
+
+  @@index([orgId])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  clubId    String
+  groupId   String
+  name      String
+  category  String?
+  code      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  club  Club  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  homeMatches Match[] @relation("HomeTeam")
+  awayMatches Match[] @relation("AwayTeam")
+  standings   Standing[]
+
+  @@index([groupId])
+}
+
+model Venue {
+  id        String   @id @default(cuid())
+  orgId     String
+  name      String
+  city      String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  org     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  matches Match[]
+
+  @@index([orgId])
+}
+
+model Match {
+  id            String      @id @default(cuid())
+  competitionId String
+  groupId       String
+  homeTeamId    String
+  awayTeamId    String
+  venueId       String?
+  startTime     DateTime
+  status        MatchStatus @default(SCHEDULED)
+  published     Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  group       Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  homeTeam    Team        @relation("HomeTeam", fields: [homeTeamId], references: [id], onDelete: Restrict)
+  awayTeam    Team        @relation("AwayTeam", fields: [awayTeamId], references: [id], onDelete: Restrict)
+  venue       Venue?      @relation(fields: [venueId], references: [id])
+
+  sets        MatchSet[]
+  documents   Document[]
+  officials   MatchOfficial[]
+  refAssignments RefAssignment[]
+
+  @@index([competitionId, groupId])
+}
+
+model MatchSet {
+  id        String   @id @default(cuid())
+  matchId   String
+  setNo     Int
+  homePoints Int
+  awayPoints Int
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, setNo])
+}
+
+model MatchOfficial {
+  id      String @id @default(cuid())
+  matchId String
+  userId  String
+  role    String
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId])
+}
+
+model Referee {
+  id        String   @id @default(cuid())
+  orgId     String
+  name      String
+  grade     String?
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  assignments RefAssignment[]
+
+  @@index([orgId])
+}
+
+model RefAssignment {
+  id        String   @id @default(cuid())
+  matchId   String
+  refereeId String
+  role      String
+  assignedBy String?
+  createdAt DateTime @default(now())
+
+  match   Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  referee Referee @relation(fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([matchId])
+}
+
+model Document {
+  id         String       @id @default(cuid())
+  orgId      String
+  matchId    String?
+  type       DocumentType
+  fileUrl    String
+  uploadedBy String?
+  createdAt  DateTime     @default(now())
+
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  match Match?       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+}
+
+model Standing {
+  groupId      String
+  teamId       String
+  played       Int @default(0)
+  won          Int @default(0)
+  lost         Int @default(0)
+  points       Int @default(0)
+  setsFor      Int @default(0)
+  setsAgainst  Int @default(0)
+  pointsFor    Int @default(0)
+  pointsAgainst Int @default(0)
+  updatedAt    DateTime @updatedAt
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, teamId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  orgId       String?
+  action      String
+  entity      String
+  entityId    String
+  beforeJson  Json?
+  afterJson   Json?
+  createdAt   DateTime @default(now())
+
+  actor User @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+  org   Organization? @relation(fields: [orgId], references: [id])
+}

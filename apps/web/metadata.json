@@ -1,0 +1,5 @@
+{
+  "name": "VOLLEYBALL APP AYOUB",
+  "description": "A web application to display the schedule and results for the Volleyball Nations League, inspired by the Volleyball World website. It includes filters for date, phase, round, gender, teams, and venue.",
+  "requestFramePermissions": []
+}
